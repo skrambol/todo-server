@@ -180,6 +180,7 @@ Content-Type: application/json
 6. `tags` is optional (array of strings)
 7. `completed` is optional (boolean)
 8. If `completed` is `true`, `completed_at` must be provided and valid
+9. If `completed` is `false`, `completed_at` must be `null` or not provided
 
 ### Error Responses
 
@@ -198,6 +199,7 @@ All errors return JSON with `code` and `message` fields:
 | `TIMESTAMP_INVALID` | 422 | `created_at` or `completed_at` is not valid ISO 8601 |
 | `TIMESTAMP_ORDER` | 422 | `completed_at` is before or equal to `created_at` |
 | `COMPLETION_MISSING` | 422 | `completed_at` required when `completed` is `true` |
+| `COMPLETION_MISMATCH` | 422 | `completed_at` must be null when `completed` is `false` |
 | `SERVER_ERROR` | 500 | File I/O error or unexpected failure |
 
 ### Example Error Responses
@@ -217,6 +219,9 @@ All errors return JSON with `code` and `message` fields:
 
 // Completion missing
 {"code": "COMPLETION_MISSING", "message": "completed_at required when completed is true", "object": {"id": "uuid", "title": "Test", "completed": true, "created_at": "2024-01-15T10:30:00Z"}}
+
+// Completion mismatch
+{"code": "COMPLETION_MISMATCH", "message": "completed_at must be null when completed is false", "object": {"id": "uuid", "title": "Test", "completed": false, "completed_at": "2024-01-15T10:30:00Z"}}
 
 // Server error
 {"code": "SERVER_ERROR", "message": "failed to write todos file"}
