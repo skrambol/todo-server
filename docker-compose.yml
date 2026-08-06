@@ -1,0 +1,16 @@
+services:
+  todo-server:
+    build: .
+    container_name: todo-server
+    user: "1000:1000"
+    volumes:
+      - ./secrets:/app/secrets:ro
+      - ./data:/app/data
+    ports:
+      - "8080:8081"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8081/todos"]
+      interval: 30s
+      timeout: 10s
+      retries: 3

@@ -1,0 +1,15 @@
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+*.a
+vendor/
+data/todos.json
+secrets/api_keys.txt
+!secrets/api_keys.txt.example
+.env
+.env.*
+.DS_Store
