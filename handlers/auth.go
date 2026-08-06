@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-var apiKeys = map[string]bool{}
+var ApiKeys = map[string]bool{}
 
 func InitAuth() error {
 	file, err := os.Open("secrets/api_keys.txt")
@@ -19,12 +19,12 @@ func InitAuth() error {
 	for _, line := range strings.Split(string(content), "\n") {
 		line = strings.TrimSpace(line)
 		if line != "" {
-			apiKeys[line] = true
+			ApiKeys[line] = true
 		}
 	}
 	return nil
 }
 
 func ValidateAPIKey(apiKey string) bool {
-	return apiKeys[apiKey]
+	return ApiKeys[apiKey]
 }
