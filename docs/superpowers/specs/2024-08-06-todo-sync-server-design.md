@@ -34,11 +34,11 @@ A personal cloud todo service written in Golang, designed to be deployed on a Pr
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│                    Docker Container (Go Server)              │
+│                    Docker Container (Go Server)             │
 ├─────────────────────────────────────────────────────────────┤
 │  ┌─────────────┐  ┌──────────────┐  ┌─────────────────────┐ │
 │  │  API Layer  │  │   Storage    │  │     Config/Keys     │ │
-│  │ (GET/PUT)   │◄─│  (JSON file) │─│  (api_keys.txt)      │ │
+│  │ (GET/PUT)   │◄─│  (JSON file) │──│  (api_keys.txt)     │ │
 │  └─────────────┘  └──────────────┘  └─────────────────────┘ │
 └─────────────────────────────────────────────────────────────┘
 ```
@@ -179,6 +179,7 @@ Content-Type: application/json
 5. `content` is optional (string or null)
 6. `tags` is optional (array of strings)
 7. `completed` is optional (boolean)
+8. If `completed` is `true`, `completed_at` must be provided and valid
 
 ### Error Responses
 
@@ -196,6 +197,7 @@ All errors return JSON with `code` and `message` fields:
 | `DUPLICATE_ID` | 422 | Note with same ID already exists |
 | `TIMESTAMP_INVALID` | 422 | `created_at` or `completed_at` is not valid ISO 8601 |
 | `TIMESTAMP_ORDER` | 422 | `completed_at` is before or equal to `created_at` |
+| `COMPLETION_MISSING` | 422 | `completed_at` required when `completed` is `true` |
 | `SERVER_ERROR` | 500 | File I/O error or unexpected failure |
 
 ### Example Error Responses
@@ -212,6 +214,9 @@ All errors return JSON with `code` and `message` fields:
 
 // Timestamp order
 {"code": "TIMESTAMP_ORDER", "message": "completed_at must be after created_at", "object": {"id": "uuid", "title": "Test", "created_at": "2024-01-15T10:30:00Z", "completed_at": "2024-01-14T08:00:00Z"}}
+
+// Completion missing
+{"code": "COMPLETION_MISSING", "message": "completed_at required when completed is true", "object": {"id": "uuid", "title": "Test", "completed": true, "created_at": "2024-01-15T10:30:00Z"}}
 
 // Server error
 {"code": "SERVER_ERROR", "message": "failed to write todos file"}
