@@ -3,22 +3,22 @@ package todo
 import "errors"
 
 type Service struct {
-    repo *Repository
+	repo *Repository
 }
 
 func NewService(repo *Repository) *Service {
-    return &Service{repo: repo}
+	return &Service{repo: repo}
 }
 
 func (s *Service) GetTodos() ([]Todo, error) {
-    return s.repo.LoadTodos()
+	return s.repo.LoadTodos()
 }
 
 func (s *Service) PutTodos(newTodos []Todo) error {
-    for _, t := range newTodos {
-        if t.ID == "" || t.Title == "" {
-            return errors.New("missing required field: title")
-        }
-    }
-    return s.repo.SaveTodos(newTodos)
+	for _, t := range newTodos {
+		if t.ID == "" || t.Title == "" {
+			return errors.New("missing required field: title")
+		}
+	}
+	return s.repo.SaveTodos(newTodos)
 }
