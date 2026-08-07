@@ -1,0 +1,20 @@
+{
+  "generalInfo": {
+    "title": "Todo Sync Server API",
+    "description": "A personal cloud todo service with full synchronization via REST API",
+    "version": "1.0.0",
+    "license": "MIT",
+    "host": "localhost:8081",
+    "schemes": [
+      "http"
+    ]
+  },
+  "parse": {
+    "dir": "cmd/server",
+    "out": "docs/openapi",
+    "exclude": [
+      "main.go"
+    ],
+    "parseInternal": true
+  }
+}
