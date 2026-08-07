@@ -14,9 +14,9 @@ build/
 vendor/
 
 # Data files (tracked in git for tests, but ignore in production)
-data/
-secrets/
-!secrets/api_keys.txt.example
+todos.json
+api_keys.txt
+!api_keys.txt.example
 
 # Environment files
 .env
