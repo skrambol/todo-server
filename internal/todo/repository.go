@@ -37,6 +37,7 @@ func (r *Repository) SaveTodos(todos []Todo) error {
         os.Remove(tmpFile)
         return err
     }
+    r.todos = todos
     return nil
 }
 
