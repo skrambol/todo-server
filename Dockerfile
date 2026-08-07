@@ -6,9 +6,13 @@ RUN go mod download
 COPY . .
 RUN CGO_ENABLED=0 GOOS=linux go build -a -o /app/main ./cmd/server
 
+# Generate OpenAPI documentation
+RUN go install github.com/swaggo/swag/cmd/swag@latest && swag init -g cmd/server/main.go -o docs/openapi -d .
+
 FROM alpine:latest
 WORKDIR /app
 COPY --from=builder /app/main .
+COPY --from=builder /build/docs/openapi/openapi.json .
 COPY api_keys.txt .
 COPY todos.json .
 
