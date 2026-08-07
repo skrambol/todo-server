@@ -8,10 +8,16 @@ import (
 )
 
 func TestGetRoutes_HasRoutes(t *testing.T) {
-    os.MkdirAll("data", 0755)
-    os.WriteFile("data/todos.json", []byte("[]"), 0640)
+    dir, err := os.MkdirTemp(os.TempDir(), "todo-test-*")
+    if err != nil {
+        t.Fatalf("failed to create temp dir: %v", err)
+    }
+    defer os.RemoveAll(dir)
     
-    service := &Service{repo: NewRepository("data/todos.json")}
+    path := dir + "/todos.json"
+    os.WriteFile(path, []byte("[]"), 0640)
+    
+    service := &Service{repo: NewRepository(path)}
     handler := NewHandler(service)
     
     routes := GetRoutes(handler)
@@ -22,10 +28,16 @@ func TestGetRoutes_HasRoutes(t *testing.T) {
 }
 
 func TestGetRoutes_RoutePath(t *testing.T) {
-    os.MkdirAll("data", 0755)
-    os.WriteFile("data/todos.json", []byte("[]"), 0640)
+    dir, err := os.MkdirTemp(os.TempDir(), "todo-test-*")
+    if err != nil {
+        t.Fatalf("failed to create temp dir: %v", err)
+    }
+    defer os.RemoveAll(dir)
     
-    service := &Service{repo: NewRepository("data/todos.json")}
+    path := dir + "/todos.json"
+    os.WriteFile(path, []byte("[]"), 0640)
+    
+    service := &Service{repo: NewRepository(path)}
     handler := NewHandler(service)
     
     routes := GetRoutes(handler)
