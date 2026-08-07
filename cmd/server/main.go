@@ -9,11 +9,11 @@ import (
 )
 
 func main() {
-    repo := todo.NewRepository("data/todos.json")
+    repo := todo.NewRepository("todos.json")
     service := todo.NewService(repo)
     handler := todo.NewHandler(service)
     
-    if err := middleware.InitAuth("secrets/api_keys.txt"); err != nil {
+    if err := middleware.InitAuth("api_keys.txt"); err != nil {
         log.Fatalf("Failed to load API keys: %v", err)
     }
     
