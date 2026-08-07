@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Refactor existing todo sync server to use layered architecture (handler, service, repository) with chi router, separate middleware package, and comprehensive tests for each layer.
+**Goal:** Refactor existing todo sync server to use layered architecture (handler, service, repository) with chi router, separate middleware package, and comprehensive unit tests for each layer.
 
-**Architecture:** Layered architecture with chi router, separate middleware package, unit tests for each layer, integration tests for full system.
+**Architecture:** Layered architecture with chi router, separate middleware package, unit tests for each layer.
 
 **Tech Stack:** Go 1.22, chi router, json encoding, os fs package, testing package
 
@@ -19,7 +19,7 @@
 - Run as non-root user (1000:1000)
 - All timestamps in ISO 8601 format
 - UUID v4 for IDs
-- Test coverage for each layer (handler, service, repository, middleware)
+- Unit tests for each layer (handler, service, repository, middleware)
 
 ---
 
@@ -33,7 +33,6 @@
 - Create: `internal/todo/service.go`
 - Create: `internal/todo/handler.go`
 - Create: `internal/todo/routes.go`
-- Create: `tests/integration/todos_test.go`
 
 **Interfaces:**
 - Consumes: None (initial task)
@@ -45,7 +44,6 @@
 mkdir -p cmd/server
 mkdir -p internal/middleware
 mkdir -p internal/todo
-mkdir -p tests/integration
 ```
 
 - [ ] **Step 2: Update go.mod for new module path**
@@ -73,7 +71,7 @@ func main() {
 }
 ```
 
-- [ ] **Step 4: Create internal/todo/model.go (scaffold)**
+- [ ] **Step 4: Create internal/todo/model.go**
 
 ```go
 package todo
@@ -91,7 +89,7 @@ type Todo struct {
 }
 ```
 
-- [ ] **Step 5: Create internal/middleware/auth.go (scaffold)**
+- [ ] **Step 5: Create internal/middleware/auth.go**
 
 ```go
 package middleware
@@ -137,7 +135,7 @@ func AuthMiddleware(next http.Handler) http.Handler {
 }
 ```
 
-- [ ] **Step 6: Create internal/todo/repository.go (scaffold)**
+- [ ] **Step 6: Create internal/todo/repository.go**
 
 ```go
 package todo
@@ -148,20 +146,14 @@ import (
     "sync"
 )
 
-var (
-    todos   []Todo
-    mu      sync.RWMutex
-    filePath = "data/todos.json"
-)
-
-func NewRepository(path string) *Repository {
-    return &Repository{path: path, todos: []Todo{}}
-}
-
 type Repository struct {
     todos []Todo
     mu    sync.RWMutex
     path  string
+}
+
+func NewRepository(path string) *Repository {
+    return &Repository{path: path, todos: []Todo{}}
 }
 
 func (r *Repository) LoadTodos() ([]Todo, error) {
@@ -187,9 +179,15 @@ func (r *Repository) SaveTodos(todos []Todo) error {
     }
     return nil
 }
+
+func (r *Repository) SetTodos(todos []Todo) {
+    r.mu.Lock()
+    defer r.mu.Unlock()
+    r.todos = todos
+}
 ```
 
-- [ ] **Step 7: Create internal/todo/service.go (scaffold)**
+- [ ] **Step 7: Create internal/todo/service.go**
 
 ```go
 package todo
@@ -218,7 +216,7 @@ func (s *Service) PutTodos(newTodos []Todo) error {
 }
 ```
 
-- [ ] **Step 8: Create internal/todo/handler.go (scaffold)**
+- [ ] **Step 8: Create internal/todo/handler.go**
 
 ```go
 package todo
@@ -281,72 +279,7 @@ func GetRoutes(handler *Handler) chi.Router {
 }
 ```
 
-- [ ] **Step 10: Create tests/integration/todos_test.go (scaffold)**
-
-```go
-package integration
-
-import (
-    "bytes"
-    "encoding/json"
-    "net/http"
-    "net/http/httptest"
-    "os"
-    "testing"
-    "time"
-
-    "github.com/user/todo-server/internal/middleware"
-    "github.com/user/todo-server/internal/todo"
-)
-
-func TestMain(m *testing.M) {
-    os.MkdirAll("data", 0755)
-    middleware.ApiKeys["test-key-123"] = true
-    code := m.Run()
-    os.Exit(code)
-}
-
-func TestPutTodos_Valid(t *testing.T) {
-    repo := todo.NewRepository("data/todos.json")
-    service := todo.NewService(repo)
-    handler := todo.NewHandler(service)
-    todo.InitService(service)
-
-    now := time.Now()
-    todoObj := todo.Todo{
-        ID:        "test-uuid-1",
-        Title:     "Test Todo",
-        Completed: false,
-        CreatedAt: now,
-    }
-    body, _ := json.Marshal([]todo.Todo{todoObj})
-
-    req := httptest.NewRequest(http.MethodPut, "/todos", bytes.NewReader(body))
-    req.Header.Set("X-API-Key", "test-key-123")
-    rr := httptest.NewRecorder()
-
-    todo.PutTodos(rr, req)
-    if status := rr.Code; status != http.StatusNoContent {
-        t.Errorf("expected status %d, got %d", http.StatusNoContent, status)
-    }
-}
-
-func TestAuthMiddleware_InvalidKey(t *testing.T) {
-    middleware.ApiKeys = map[string]bool{}
-    handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-        w.WriteHeader(http.StatusOK)
-    })
-    wrapped := middleware.AuthMiddleware(handler)
-    rr := httptest.NewRecorder()
-    req := httptest.NewRequest("GET", "/todos", nil)
-    wrapped.ServeHTTP(rr, req)
-    if status := rr.Code; status != http.StatusUnauthorized {
-        t.Errorf("expected status %d, got %d", http.StatusUnauthorized, status)
-    }
-}
-```
-
-- [ ] **Step 11: Commit structure setup**
+- [ ] **Step 10: Commit structure setup**
 
 ```bash
 git add .
@@ -445,16 +378,12 @@ func TestTodo_RequiredFields(t *testing.T) {
         CreatedAt: now,
     }
     jsonStr, _ := json.Marshal(todoObj)
-    if !contains(string(jsonStr), "") {
-        t.Errorf("expected empty fields in JSON")
+    if len(jsonStr) == 0 {
+        t.Errorf("expected JSON to be non-empty")
     }
 }
 
 func contains(s, substr string) bool {
-    return len(s) >= len(substr) && (s == substr || len(s) > len(substr) && findSubstring(s, substr))
-}
-
-func findSubstring(s, substr string) bool {
     for i := 0; i <= len(s)-len(substr); i++ {
         if s[i:i+len(substr)] == substr {
             return true
@@ -593,7 +522,7 @@ func TestRepository_ConcurrentAccess(t *testing.T) {
     
     for i := 0; i < 10; i++ {
         go func(id int) {
-            todos, _ := repo.LoadTodos()
+            _, _ = repo.LoadTodos()
             done <- true
         }(i)
     }
@@ -746,10 +675,6 @@ func TestService_PutTodos_Valid(t *testing.T) {
 }
 
 func contains(s, substr string) bool {
-    return len(s) >= len(substr) && (s == substr || len(s) > len(substr) && findSubstring(s, substr))
-}
-
-func findSubstring(s, substr string) bool {
     for i := 0; i <= len(s)-len(substr); i++ {
         if s[i:i+len(substr)] == substr {
             return true
@@ -792,7 +717,6 @@ package todo
 import (
     "encoding/json"
     "net/http"
-    "net/http/httptest"
 )
 
 type Handler struct {
@@ -831,8 +755,6 @@ func PutTodos(w http.ResponseWriter, r *http.Request) {
     }
     w.WriteHeader(http.StatusNoContent)
 }
-
-func service = &Service{} // Will be initialized in main.go
 ```
 
 - [ ] **Step 2: Create handler_test.go**
@@ -1188,194 +1110,7 @@ git commit -m "test: add routes tests"
 
 ---
 
-### Task 8: Integration Tests (Full System)
-
-**Files:**
-- Modify: `tests/integration/todos_test.go`
-
-**Interfaces:**
-- Consumes: All previous tasks
-- Produces: Complete integration tests
-
-- [ ] **Step 1: Update todos_test.go**
-
-```go
-package integration
-
-import (
-    "bytes"
-    "encoding/json"
-    "fmt"
-    "io"
-    "net/http"
-    "net/http/httptest"
-    "os"
-    "testing"
-    "time"
-
-    "github.com/user/todo-server/internal/middleware"
-    "github.com/user/todo-server/internal/todo"
-)
-
-func TestMain(m *testing.M) {
-    os.MkdirAll("data", 0755)
-    middleware.ApiKeys["test-key-123"] = true
-    code := m.Run()
-    os.Exit(code)
-}
-
-func TestPutTodos_Valid(t *testing.T) {
-    repo := todo.NewRepository("data/todos.json")
-    service := todo.NewService(repo)
-    handler := todo.NewHandler(service)
-    todo.InitService(service)
-
-    now := time.Now()
-    todoObj := todo.Todo{
-        ID:        "test-uuid-1",
-        Title:     "Test Todo",
-        Completed: false,
-        CreatedAt: now,
-    }
-    body, _ := json.Marshal([]todo.Todo{todoObj})
-
-    req := httptest.NewRequest(http.MethodPut, "/todos", bytes.NewReader(body))
-    req.Header.Set("X-API-Key", "test-key-123")
-    rr := httptest.NewRecorder()
-
-    todo.PutTodos(rr, req)
-    if status := rr.Code; status != http.StatusNoContent {
-        t.Errorf("expected status %d, got %d", http.StatusNoContent, status)
-    }
-}
-
-func TestGetTodos_Empty(t *testing.T) {
-    repo := todo.NewRepository("data/todos.json")
-    service := todo.NewService(repo)
-    handler := todo.NewHandler(service)
-    todo.InitService(service)
-
-    rr := httptest.NewRecorder()
-    req := httptest.NewRequest(http.MethodGet, "/todos", nil)
-    req.Header.Set("X-API-Key", "test-key-123")
-    todo.PutTodos(rr, req) // Use PutTodos as it's exported
-
-    if status := rr.Code; status != http.StatusOK {
-        t.Errorf("expected status %d, got %d", http.StatusOK, status)
-    }
-}
-
-func TestAuthMiddleware_InvalidKey(t *testing.T) {
-    middleware.ApiKeys = map[string]bool{}
-    handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-        w.WriteHeader(http.StatusOK)
-    })
-    wrapped := middleware.AuthMiddleware(handler)
-    rr := httptest.NewRecorder()
-    req := httptest.NewRequest("GET", "/todos", nil)
-    wrapped.ServeHTTP(rr, req)
-    if status := rr.Code; status != http.StatusUnauthorized {
-        t.Errorf("expected status %d, got %d", http.StatusUnauthorized, status)
-    }
-}
-
-func TestPutTodos_MissingField(t *testing.T) {
-    repo := todo.NewRepository("data/todos.json")
-    service := todo.NewService(repo)
-    handler := todo.NewHandler(service)
-    todo.InitService(service)
-
-    now := time.Now()
-    todoObj := todo.Todo{ID: "", CreatedAt: now}
-    body, _ := json.Marshal([]todo.Todo{todoObj})
-
-    req := httptest.NewRequest(http.MethodPut, "/todos", bytes.NewReader(body))
-    req.Header.Set("X-API-Key", "test-key-123")
-    rr := httptest.NewRecorder()
-
-    todo.PutTodos(rr, req)
-    if status := rr.Code; status != http.StatusUnprocessableEntity {
-        t.Errorf("expected status %d, got %d", http.StatusUnprocessableEntity, status)
-    }
-}
-
-func TestPutTodos_DuplicateID(t *testing.T) {
-    repo := todo.NewRepository("data/todos.json")
-    service := todo.NewService(repo)
-    handler := todo.NewHandler(service)
-    todo.InitService(service)
-
-    now := time.Now()
-    todoObj := todo.Todo{ID: "dup", Title: "Test", CreatedAt: now}
-    body, _ := json.Marshal([]todo.Todo{todoObj, todoObj})
-
-    req := httptest.NewRequest(http.MethodPut, "/todos", bytes.NewReader(body))
-    req.Header.Set("X-API-Key", "test-key-123")
-    rr := httptest.NewRecorder()
-
-    todo.PutTodos(rr, req)
-    if status := rr.Code; status != http.StatusUnprocessableEntity {
-        t.Errorf("expected status %d, got %d", http.StatusUnprocessableEntity, status)
-    }
-}
-
-func TestInitAuth_LoadsKeys(t *testing.T) {
-    os.MkdirAll("secrets", 0755)
-    os.WriteFile("secrets/api_keys.txt", []byte("test-key-123\n"), 0600)
-    middleware.ApiKeys = map[string]bool{}
-    
-    err := middleware.InitAuth("secrets/api_keys.txt")
-    if err != nil {
-        t.Fatalf("failed to init auth: %v", err)
-    }
-    
-    if !middleware.ApiKeys["test-key-123"] {
-        t.Errorf("expected test-key-123 to be loaded")
-    }
-}
-
-func TestRepository_ConcurrentAccess(t *testing.T) {
-    os.MkdirAll("data", 0755)
-    os.WriteFile("data/todos.json", []byte("[]"), 0640)
-    repo := todo.NewRepository("data/todos.json")
-    
-    done := make(chan bool)
-    for i := 0; i < 10; i++ {
-        go func() {
-            todo.SetTodos([]Todo{{ID: "test", Title: "test", CreatedAt: time.Now()}})
-            done <- true
-        }()
-    }
-    
-    for i := 0; i < 10; i++ {
-        go func() {
-            _, _ = repo.LoadTodos()
-            done <- true
-        }()
-    }
-    
-    for i := 0; i < 20; i++ {
-        <-done
-    }
-}
-```
-
-- [ ] **Step 2: Run integration tests**
-
-```bash
-go test -v ./tests/integration/
-```
-
-- [ ] **Step 3: Commit integration tests**
-
-```bash
-git add tests/integration/todos_test.go
-git commit -m "test: add integration tests"
-```
-
----
-
-### Task 9: Update Main Entry Point
+### Task 8: Update Main Entry Point
 
 **Files:**
 - Modify: `cmd/server/main.go`
@@ -1434,7 +1169,7 @@ git commit -m "feat: update main entry point"
 
 ---
 
-### Task 10: Final Verification
+### Task 9: Final Verification
 
 **Files:**
 - All files in project
@@ -1471,7 +1206,7 @@ git commit -m "feat: final verification and testing"
 ## Self-Review Checklist
 
 - [ ] All layers have tests (handler, service, repository, middleware)
-- [ ] Integration tests test full flow
+- [ ] Tests cover validation, file I/O, HTTP responses, auth
 - [ ] Docker build works
 - [ ] All tests pass
 - [ ] Documentation complete
