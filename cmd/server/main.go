@@ -2,6 +2,7 @@ package main
 
 import (
 	"github.com/go-chi/chi/v5"
+	chiMiddleware "github.com/go-chi/chi/v5/middleware"
 	"github.com/skrambol/todo-server/internal/middleware"
 	"github.com/skrambol/todo-server/internal/todo"
 	"log"
@@ -18,6 +19,9 @@ func main() {
 	}
 
 	router := chi.NewRouter()
+	router.Use(chiMiddleware.RequestID)
+	router.Use(chiMiddleware.Recoverer)
+	router.Use(chiMiddleware.Logger)
 	router.Use(middleware.AuthMiddleware)
 	router.Mount("/api", todo.GetRoutes(handler))
 
