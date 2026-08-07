@@ -13,8 +13,8 @@ func NewHandler(svc *Service) *Handler {
     return &Handler{service: svc}
 }
 
-func GetTodos(w http.ResponseWriter, r *http.Request) {
-    todos, err := service.GetTodos()
+func (h *Handler) GetTodos(w http.ResponseWriter, r *http.Request) {
+    todos, err := h.service.GetTodos()
     if err != nil {
         w.Header().Set("Content-Type", "application/json")
         w.WriteHeader(http.StatusInternalServerError)
@@ -25,7 +25,7 @@ func GetTodos(w http.ResponseWriter, r *http.Request) {
     json.NewEncoder(w).Encode(todos)
 }
 
-func PutTodos(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) PutTodos(w http.ResponseWriter, r *http.Request) {
     var newTodos []Todo
     if err := json.NewDecoder(r.Body).Decode(&newTodos); err != nil {
         w.Header().Set("Content-Type", "application/json")
@@ -33,7 +33,7 @@ func PutTodos(w http.ResponseWriter, r *http.Request) {
         json.NewEncoder(w).Encode(map[string]string{"code": "BAD_REQUEST", "message": "invalid JSON"})
         return
     }
-    if err := service.PutTodos(newTodos); err != nil {
+    if err := h.service.PutTodos(newTodos); err != nil {
         w.Header().Set("Content-Type", "application/json")
         w.WriteHeader(http.StatusUnprocessableEntity)
         json.NewEncoder(w).Encode(map[string]string{"code": "VALIDATION_ERROR", "message": err.Error()})

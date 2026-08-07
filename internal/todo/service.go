@@ -15,7 +15,7 @@ func (s *Service) GetTodos() ([]Todo, error) {
 }
 
 func (s *Service) PutTodos(newTodos []Todo) error {
-    for i, t := range newTodos {
+    for _, t := range newTodos {
         if t.ID == "" || t.Title == "" {
             return errors.New("missing required field: title")
         }
