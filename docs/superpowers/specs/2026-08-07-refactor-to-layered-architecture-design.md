@@ -1,6 +1,6 @@
 # Refactor to Layered Architecture Design
 
-**Date:** 2024-08-06
+**Date:** 2026-08-07
 
 **Author:** User
 
@@ -41,21 +41,21 @@ Refactor the existing todo sync server to use a proper layered architecture with
                        ▼
 ┌─────────────────────────────────────────────────────────┐
 │              Chi Router + Global Middleware             │
-│  ┌───────────────────────────────────────────────────┐ │
-│  │  router.Use(AuthMiddleware) - Global auth         │ │
-│  └───────────────────────────────────────────────────┘ │
-│                 ┌──────────────────┐                  │
-│                 │ Mount /api       │                  │
-│                 └────────┬─────────┘                  │
+│  ┌───────────────────────────────────────────────────┐  │
+│  │  router.Use(AuthMiddleware) - Global auth         │  │
+│  └───────────────────────────────────────────────────┘  │
+│                 ┌──────────────────┐                    │
+│                 │ Mount /api       │                    │
+│                 └────────┬─────────┘                    │
 └──────────────────────────┼─────────────────────────────┘
                            │
                            ▼
 ┌─────────────────────────────────────────────────────────┐
 │                   Handler Layer                         │
 │  todo.Handler {                                         │
-│    - GetTodos() - HTTP response handling               │
-│    - PutTodos() - Request parsing, validation          │
-│    - sendJSON(), sendError() - Response formatting     │
+│    - GetTodos() - HTTP response handling                │
+│    - PutTodos() - Request parsing, validation           │
+│    - sendJSON(), sendError() - Response formatting      │
 │  }                                                      │
 └──────────────────────┬──────────────────────────────────┘
                        │
@@ -63,8 +63,8 @@ Refactor the existing todo sync server to use a proper layered architecture with
 ┌─────────────────────────────────────────────────────────┐
 │                   Service Layer                         │
 │  todo.Service {                                         │
-│    - GetTodos() - Fetch todos from repository          │
-│    - PutTodos() - Business logic, validation           │
+│    - GetTodos() - Fetch todos from repository           │
+│    - PutTodos() - Business logic, validation            │
 │  }                                                      │
 └──────────────────────┬──────────────────────────────────┘
                        │
@@ -72,16 +72,16 @@ Refactor the existing todo sync server to use a proper layered architecture with
 ┌─────────────────────────────────────────────────────────┐
 │                  Repository Layer                       │
 │  todo.Repository {                                      │
-│    - LoadTodos() - Read from file with mutex           │
-│    - SaveTodos() - Atomic write to file with mutex     │
+│    - LoadTodos() - Read from file with mutex            │
+│    - SaveTodos() - Atomic write to file with mutex      │
 │  }                                                      │
 └──────────────────────┬──────────────────────────────────┘
                        │
                        ▼
 ┌─────────────────────────────────────────────────────────┐
 │                   Data Access                           │
-│  - data/todos.json (JSON file)                         │
-│  - secrets/api_keys.txt (API keys)                     │
+│  - data/todos.json (JSON file)                          │
+│  - secrets/api_keys.txt (API keys)                      │
 └─────────────────────────────────────────────────────────┘
 ```
 
@@ -558,5 +558,5 @@ func generateUUID() string {
 
 This design has been reviewed and approved for implementation.
 
-**Date:** 2024-08-06
+**Date:** 2026-08-07
 **Approved by:** User
