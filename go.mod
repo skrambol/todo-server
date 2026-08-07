@@ -1,3 +1,5 @@
-module github.com/user/todo-server
+module github.com/skrambol/todo-server
 
-go 1.22
+go 1.23
+
+require github.com/go-chi/chi/v5 v5.3.1

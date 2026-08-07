@@ -1,3 +1,4 @@
+# Go build artifacts
 *.exe
 *.exe~
 *.dll
@@ -6,10 +7,20 @@
 *.test
 *.out
 *.a
+bin/
+build/
+
+# Dependencies
 vendor/
-data/todos.json
-secrets/api_keys.txt
-!secrets/api_keys.txt.example
+
+# Data files (tracked in git for tests, but ignore in production)
+todos.json
+api_keys.txt
+!api_keys.txt.example
+
+# Environment files
 .env
 .env.*
+
+# OS files
 .DS_Store
