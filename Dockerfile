@@ -9,8 +9,8 @@ RUN CGO_ENABLED=0 GOOS=linux go build -a -o /app/main ./cmd/server
 FROM alpine:latest
 WORKDIR /app
 COPY --from=builder /app/main .
-COPY secrets/api_keys.txt .
-COPY data/todos.json .
+COPY api_keys.txt .
+COPY todos.json .
 
 RUN chown -R 1000:1000 /app
 RUN chmod 640 /app/api_keys.txt
