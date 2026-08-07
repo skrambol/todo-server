@@ -1,4 +1,4 @@
-module github.com/user/todo-server
+module github.com/skrambol/todo-server
 
 go 1.23
 
