@@ -7,34 +7,43 @@ import (
 )
 
 func TestRepository_SaveAndLoad(t *testing.T) {
-    os.MkdirAll("data", 0755)
-    repo := NewRepository("data/todos.json")
+    dir, err := os.MkdirTemp(os.TempDir(), "todo-test-*")
+    if err != nil {
+        t.Fatalf("failed to create temp dir: %v", err)
+    }
+    defer os.RemoveAll(dir)
+    
+    repo := NewRepository(dir + "/todos.json")
     
     now := time.Now()
     todos := []Todo{{ID: "1", Title: "Test", CreatedAt: now}}
     
-    err := repo.SaveTodos(todos)
-    if err != nil {
+    if err := repo.SaveTodos(todos); err != nil {
         t.Fatalf("failed to save: %v", err)
     }
 
-    loaded, err := repo.LoadTodos()
-    if err != nil {
+    if loaded, err := repo.LoadTodos(); err != nil {
         t.Fatalf("failed to load: %v", err)
-    }
-    
-    if len(loaded) != 1 {
-        t.Errorf("expected 1 todo, got %d", len(loaded))
-    }
-    if loaded[0].Title != "Test" {
-        t.Errorf("expected title 'Test', got '%s'", loaded[0].Title)
+    } else {
+        if len(loaded) != 1 {
+            t.Errorf("expected 1 todo, got %d", len(loaded))
+        }
+        if loaded[0].Title != "Test" {
+            t.Errorf("expected title 'Test', got '%s'", loaded[0].Title)
+        }
     }
 }
 
 func TestRepository_ConcurrentAccess(t *testing.T) {
-    os.MkdirAll("data", 0755)
-    os.WriteFile("data/todos.json", []byte("[]"), 0640)
-    repo := NewRepository("data/todos.json")
+    dir, err := os.MkdirTemp(os.TempDir(), "todo-test-*")
+    if err != nil {
+        t.Fatalf("failed to create temp dir: %v", err)
+    }
+    defer os.RemoveAll(dir)
+    
+    path := dir + "/todos.json"
+    os.WriteFile(path, []byte("[]"), 0640)
+    repo := NewRepository(path)
     
     done := make(chan bool)
     for i := 0; i < 10; i++ {
@@ -58,16 +67,21 @@ func TestRepository_ConcurrentAccess(t *testing.T) {
 }
 
 func TestRepository_AtomicWrite(t *testing.T) {
-    os.MkdirAll("data", 0755)
-    os.WriteFile("data/todos.json", []byte("[]"), 0640)
-    repo := NewRepository("data/todos.json")
-    
-    err := repo.SaveTodos([]Todo{{ID: "1", Title: "Test", CreatedAt: time.Now()}})
+    dir, err := os.MkdirTemp(os.TempDir(), "todo-test-*")
     if err != nil {
+        t.Fatalf("failed to create temp dir: %v", err)
+    }
+    defer os.RemoveAll(dir)
+    
+    path := dir + "/todos.json"
+    os.WriteFile(path, []byte("[]"), 0640)
+    repo := NewRepository(path)
+    
+    if err := repo.SaveTodos([]Todo{{ID: "1", Title: "Test", CreatedAt: time.Now()}}); err != nil {
         t.Fatalf("failed to save: %v", err)
     }
 
-    data, err := os.ReadFile("data/todos.json")
+    data, err := os.ReadFile(path)
     if err != nil {
         t.Fatalf("failed to read: %v", err)
     }
@@ -78,16 +92,21 @@ func TestRepository_AtomicWrite(t *testing.T) {
 }
 
 func TestRepository_EmptyFile(t *testing.T) {
-    os.MkdirAll("data", 0755)
-    os.WriteFile("data/todos.json", []byte("[]"), 0640)
-    repo := NewRepository("data/todos.json")
-    
-    todos, err := repo.LoadTodos()
+    dir, err := os.MkdirTemp(os.TempDir(), "todo-test-*")
     if err != nil {
-        t.Fatalf("failed to load: %v", err)
+        t.Fatalf("failed to create temp dir: %v", err)
     }
+    defer os.RemoveAll(dir)
     
-    if len(todos) != 0 {
-        t.Errorf("expected empty todos, got %d", len(todos))
+    path := dir + "/todos.json"
+    os.WriteFile(path, []byte("[]"), 0640)
+    repo := NewRepository(path)
+    
+    if todos, err := repo.LoadTodos(); err != nil {
+        t.Fatalf("failed to load: %v", err)
+    } else {
+        if len(todos) != 0 {
+            t.Errorf("expected empty todos, got %d", len(todos))
+        }
     }
 }

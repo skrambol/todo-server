@@ -70,11 +70,17 @@ func TestAuthMiddleware_MissingKey(t *testing.T) {
 }
 
 func TestInitAuth_LoadsKeys(t *testing.T) {
-    os.MkdirAll("secrets", 0755)
-    os.WriteFile("secrets/api_keys.txt", []byte("test-key-123\n"), 0600)
+    dir, err := os.MkdirTemp(os.TempDir(), "todo-test-*")
+    if err != nil {
+        t.Fatalf("failed to create temp dir: %v", err)
+    }
+    defer os.RemoveAll(dir)
+    
+    path := dir + "/api_keys.txt"
+    os.WriteFile(path, []byte("test-key-123\n"), 0600)
     ApiKeys = map[string]bool{}
     
-    err := InitAuth("secrets/api_keys.txt")
+    err = InitAuth(path)
     if err != nil {
         t.Fatalf("failed to init auth: %v", err)
     }

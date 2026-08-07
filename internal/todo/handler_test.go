@@ -11,7 +11,13 @@ import (
 )
 
 func TestHandler_GetTodos(t *testing.T) {
-    service := &Service{repo: NewRepository("data/todos.json")}
+    dir, err := os.MkdirTemp(os.TempDir(), "todo-test-*")
+    if err != nil {
+        t.Fatalf("failed to create temp dir: %v", err)
+    }
+    defer os.RemoveAll(dir)
+    
+    service := &Service{repo: NewRepository(dir + "/todos.json")}
     handler := NewHandler(service)
     
     rr := httptest.NewRecorder()
@@ -31,10 +37,13 @@ func TestHandler_GetTodos(t *testing.T) {
 }
 
 func TestHandler_PutTodos_Valid(t *testing.T) {
-    os.MkdirAll("data", 0755)
-    os.WriteFile("data/todos.json", []byte("[]"), 0640)
+    dir, err := os.MkdirTemp(os.TempDir(), "todo-test-*")
+    if err != nil {
+        t.Fatalf("failed to create temp dir: %v", err)
+    }
+    defer os.RemoveAll(dir)
     
-    service := &Service{repo: NewRepository("data/todos.json")}
+    service := &Service{repo: NewRepository(dir + "/todos.json")}
     handler := NewHandler(service)
     
     now := time.Now()
@@ -52,7 +61,13 @@ func TestHandler_PutTodos_Valid(t *testing.T) {
 }
 
 func TestHandler_PutTodos_InvalidJSON(t *testing.T) {
-    service := &Service{repo: NewRepository("data/todos.json")}
+    dir, err := os.MkdirTemp(os.TempDir(), "todo-test-*")
+    if err != nil {
+        t.Fatalf("failed to create temp dir: %v", err)
+    }
+    defer os.RemoveAll(dir)
+    
+    service := &Service{repo: NewRepository(dir + "/todos.json")}
     handler := NewHandler(service)
     
     rr := httptest.NewRecorder()
@@ -72,7 +87,13 @@ func TestHandler_PutTodos_InvalidJSON(t *testing.T) {
 }
 
 func TestHandler_PutTodos_MissingField(t *testing.T) {
-    service := &Service{repo: NewRepository("data/todos.json")}
+    dir, err := os.MkdirTemp(os.TempDir(), "todo-test-*")
+    if err != nil {
+        t.Fatalf("failed to create temp dir: %v", err)
+    }
+    defer os.RemoveAll(dir)
+    
+    service := &Service{repo: NewRepository(dir + "/todos.json")}
     handler := NewHandler(service)
     
     now := time.Now()
