@@ -4,8 +4,8 @@ import (
     "log"
     "net/http"
     "github.com/go-chi/chi/v5"
-    "github.com/user/todo-server/internal/middleware"
-    "github.com/user/todo-server/internal/todo"
+    "github.com/skrambol/todo-server/internal/middleware"
+    "github.com/skrambol/todo-server/internal/todo"
 )
 
 func main() {
