@@ -2,6 +2,7 @@ package todo
 
 import (
     "os"
+    "strings"
     "testing"
     "time"
 )
@@ -28,10 +29,12 @@ func TestService_PutTodos_Validation(t *testing.T) {
     if err == nil {
         t.Errorf("expected error for missing title")
     }
-    if !contains(err.Error(), "title") {
+    if !strings.Contains(err.Error(), "title") {
         t.Errorf("expected error message to contain 'title', got: %s", err.Error())
     }
 }
+
+
 
 func TestService_PutTodos_Valid(t *testing.T) {
     os.MkdirAll("data", 0755)
